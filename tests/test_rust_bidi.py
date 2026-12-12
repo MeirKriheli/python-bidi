@@ -85,6 +85,30 @@ class TestRustBidiAlgorithm(unittest.TestCase):
         self.assertEqual(get_base_level(HELLO_HEB_LOGICAL), 1)
         self.assertEqual(get_base_level("Hello"), 0)
 
+    def test_x9_removed_explicit_controls(self):
+        """Explicit embedding/override controls are removed from the display.
+
+        Rule X9 of the Unicode Bidirectional Algorithm removes them.
+        See https://www.unicode.org/reports/tr9/#X9
+        """
+        tests = (
+            ("a\u202d\u202c 1 2-3", "a 1 2-3"),
+            ("a\u202d*\u202c 1 2-3", "a* 1 2-3"),
+            ("\u202aHello\u202c", "Hello"),
+            (f"\u202b{HELLO_HEB_LOGICAL}\u202c", HELLO_HEB_DISPLAY),
+        )
+        for storage, display in tests:
+            self.assertEqual(get_display(storage), display)
+
+    def test_x9_removed_boundary_neutral_chars(self):
+        """BN characters are removed from the display as well (X9)."""
+        tests = (
+            ("01\xad2345", "012345"),
+            (f"{HELLO_HEB_LOGICAL}\u200b", HELLO_HEB_DISPLAY),
+        )
+        for storage, display in tests:
+            self.assertEqual(get_display(storage), display)
+
 
 if __name__ == "__main__":
     unittest.main()
