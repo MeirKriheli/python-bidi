@@ -136,3 +136,8 @@ From a clone, create the environment and run the test suite::
 Or use nox (after ``uv sync --extra dev``, or install nox with ``uv tool install nox`` / ``pipx install nox``)::
 
     nox
+
+The suite also runs the official Unicode conformance file (``BidiCharacterTest.txt``,
+91,707 cases) against both implementations. Known gaps are listed with their issues in
+``tests/data/conformance/expected_failures.json``, and the harness fails if a failure
+appears outside them or a known bucket grows.
