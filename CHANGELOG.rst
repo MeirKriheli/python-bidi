@@ -6,6 +6,7 @@ Changelog
 Unreleased
 ----------
 
+* Added PyPy 8 wheels: PyPy 8.0 (Python 3.11/3.12, ``pp80``) and PyPy 8.1 (Python 3.12, ``pp81``) on Linux x86_64/i686, macOS x86_64/ARM64, and Windows x64.
 * Added Windows ARM64 wheels for CPython 3.11–3.15.
 * CI: Build macOS ARM64 wheels on macOS 15, replacing the unsupported macOS 14 runner.
 * CI: Build Linux x86 wheels on manylinux_2_28 using Ubuntu 24.04 (avoiding Ubuntu 26.04's Docker seccomp issue for i386 containers), and disable fail-fast for Linux builds so one architecture failure does not cancel the rest.

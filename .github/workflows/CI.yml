@@ -289,6 +289,156 @@ jobs:
           name: wheels-macos-${{ matrix.platform.target }}
           path: dist
 
+  pypy-linux:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64
+            manylinux: 2_28
+          # Use the same i686 workaround as the CPython Linux job.
+          - runner: ubuntu-24.04
+            target: x86
+            manylinux: 2_28
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.x'
+      - name: Build PyPy wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: ${{ matrix.platform.target }}
+          args: >-
+            --release --locked --compatibility pypi --out dist
+            -i /opt/python/pp311-pypy311_pp80/bin/python
+            /opt/python/pp312-pypy312_pp80/bin/python
+            /opt/python/pp312-pypy312_pp81/bin/python
+          sccache: 'true'
+          manylinux: ${{ matrix.platform.manylinux }}
+      - name: Upload wheels
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-pypy-linux-${{ matrix.platform.target }}
+          path: dist
+
+  pypy-macos:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: macos-15-intel
+            target: x86_64
+          - runner: macos-15
+            target: aarch64
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.x'
+      - name: Install PyPy interpreters
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="${{ runner.temp }}/pypy"
+          echo "PYPY_311_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.11 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP81=$(python .github/scripts/install_pypy.py --pypy-version 8.1.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+      - name: Build PyPy wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: ${{ matrix.platform.target }}
+          args: >-
+            --release --locked --compatibility pypi --out dist
+            -i ${{ env.PYPY_311_PP80 }} ${{ env.PYPY_312_PP80 }} ${{ env.PYPY_312_PP81 }}
+          sccache: 'true'
+      - name: Upload wheels
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-pypy-macos-${{ matrix.platform.target }}
+          path: dist
+
+  pypy-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.x'
+      - name: Install PyPy interpreters
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="${{ runner.temp }}/pypy"
+          echo "PYPY_311_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.11 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP81=$(python .github/scripts/install_pypy.py --pypy-version 8.1.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+      - name: Build PyPy wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: x64
+          args: >-
+            --release --locked --compatibility pypi --out dist
+            -i ${{ env.PYPY_311_PP80 }} ${{ env.PYPY_312_PP80 }} ${{ env.PYPY_312_PP81 }}
+          sccache: 'true'
+      - name: Upload wheels
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: wheels-pypy-windows-x64
+          path: dist
+
+  pypy-tests:
+    runs-on: ubuntu-latest
+    needs: [pypy-linux]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.x'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: wheels-pypy-linux-x86_64
+          path: dist
+      - name: Install PyPy interpreters
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="${{ runner.temp }}/pypy"
+          echo "PYPY_311_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.11 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP81=$(python .github/scripts/install_pypy.py --pypy-version 8.1.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+      - name: Test wheels on PyPy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_variant() {
+            local python="$1"
+            local tag="$2"
+            local workdir
+            workdir="$(mktemp -d)"
+            # Official PyPy archives ship ensurepip but not a preinstalled pip.
+            "$python" -m ensurepip --default-pip
+            "$python" -m pip install --disable-pip-version-check pytest
+            "$python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: "dist/python_bidi-"*"-${tag}-manylinux_2_28_x86_64"*.whl
+            cp -r tests "$workdir/tests"
+            (
+              cd "$workdir"
+              "$python" -m pytest tests/
+            )
+          }
+          test_variant "$PYPY_311_PP80" pp311-pypy311_pp80
+          test_variant "$PYPY_312_PP80" pp312-pypy312_pp80
+          test_variant "$PYPY_312_PP81" pp312-pypy312_pp81
+
   free-threaded:
     runs-on: ubuntu-latest
     steps:
@@ -363,7 +513,17 @@ jobs:
     name: Prepare release assets
     runs-on: ubuntu-latest
     if: "startsWith(github.ref, 'refs/tags/')"
-    needs: [linux, musllinux, windows, macos, free-threaded, sdist]
+    needs:
+      - linux
+      - musllinux
+      - windows
+      - macos
+      - pypy-linux
+      - pypy-macos
+      - pypy-windows
+      - pypy-tests
+      - free-threaded
+      - sdist
     permissions:
       contents: write
     steps:
