@@ -1,0 +1,33 @@
+{
+  "unicode_version": "18.0.0",
+  "source": "https://www.unicode.org/Public/UCD/latest/ucd/",
+  "generated": "2026-12-17",
+  "cases": 91707,
+  "about": "Ceilings, not targets. A bucket may shrink without touching this file; it may not grow, and a failure that fits no bucket fails the test. Each entry names the issue or the documented reason, and its status, so nobody reads a closed issue as a to-do. Each ceiling carries a 1% margin over the count measured on 0.6.12: character classes come from the interpreter's unicodedata on the Python path and from the crate's tables on the Rust path, so a case or two can move between Python versions.",
+  "implementations": {
+    "python": {
+      "mirroring": {
+        "ceiling": 14677,
+        "status": "documented",
+        "note": "Rule N0 (paired brackets) is not implemented in bidi/algorithm.py. The README describes this implementation as V5 of the algorithm, which predates N0 (added to UAX #9 in 2013)."
+      },
+      "exception": {
+        "ceiling": 36,
+        "status": "closed, won't fix",
+        "note": "get_display raises AssertionError on text containing U+2066-U+2068. Issue #14, closed by the maintainer as 'irrelevant since 0.5.0' because the Rust implementation is the default there."
+      }
+    },
+    "rust": {
+      "mirroring": {
+        "ceiling": 51481,
+        "status": "known, upstream",
+        "note": "The unicode-bidi crate implements L1/L2 but not L3/L4, so mirrored characters are never flipped. Issue #25, closed as known; the README points at it."
+      },
+      "x9": {
+        "ceiling": 45,
+        "status": "open PR",
+        "note": "X9-removed characters are kept in the display output. Covered by the open PR 'Remove X9-removed characters from the display output'."
+      }
+    }
+  }
+}
