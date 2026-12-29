@@ -26,7 +26,9 @@ jobs:
         platform:
           - runner: ubuntu-latest
             target: x86_64
-          - runner: ubuntu-latest
+          # Ubuntu 26.04's Docker seccomp profile breaks networking in i386
+          # glibc containers; see actions/runner-images#14790.
+          - runner: ubuntu-24.04
             target: x86
             manylinux: 2_28
           - runner: ubuntu-latest
@@ -74,7 +76,6 @@ jobs:
           args: --release --out dist -i ${{ env.MATURIN_INTERPRETERS }}
           sccache: 'true'
           manylinux: ${{ matrix.platform.manylinux || 'auto' }}
-          docker-options: ${{ matrix.platform.target == 'x86' && format('-v {0}/.github/manylinux-yum-shim.sh:/usr/local/bin/yum:ro', github.workspace) || '' }}
       - name: Upload wheels
         uses: actions/upload-artifact@v4
         with:
