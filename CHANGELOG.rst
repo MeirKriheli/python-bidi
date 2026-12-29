@@ -7,6 +7,7 @@ Unreleased
 ----------
 
 * Added Windows ARM64 wheels for CPython 3.11–3.15.
+* CI: Build macOS ARM64 wheels on macOS 15, replacing the unsupported macOS 14 runner.
 
 0.6.12
 ------
