@@ -8,7 +8,7 @@ Unreleased
 
 * Added Windows ARM64 wheels for CPython 3.11–3.15.
 * CI: Build macOS ARM64 wheels on macOS 15, replacing the unsupported macOS 14 runner.
-* CI: Build Linux x86 wheels on manylinux_2_28 to avoid EOL CentOS 7 repositories, and disable fail-fast for Linux builds so one architecture failure does not cancel the rest.
+* CI: Build Linux x86 wheels on manylinux_2_28, skip the redundant ``libatomic`` yum check to avoid container DNS failures, and disable fail-fast for Linux builds so one architecture failure does not cancel the rest.
 
 0.6.12
 ------
