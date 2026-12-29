@@ -1,6 +1,7 @@
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use unicode_bidi::{BidiInfo, Level};
+use unicode_bidi_mirroring::get_mirrored;
 
 #[pyfunction]
 #[pyo3(signature = (text, base_dir=None, debug=false))]
@@ -17,14 +18,32 @@ pub fn get_display_inner(text: &str, base_dir: Option<char>, debug: bool) -> PyR
         return Ok(format!("{bidi_info:#?}"));
     }
 
-    let display: String = bidi_info
-        .paragraphs
-        .iter()
-        .map(|para| {
-            let line = para.range.clone();
-            bidi_info.reorder_line(para, line)
-        })
-        .collect();
+    let mut display = String::with_capacity(text.len());
+    for para in &bidi_info.paragraphs {
+        let line = para.range.clone();
+
+        // Fast path: no RTL levels in this line, so no reordering or mirroring.
+        if !bidi_info.levels[line.clone()]
+            .iter()
+            .any(|level| level.is_rtl())
+        {
+            display.push_str(&text[line]);
+            continue;
+        }
+
+        // Apply L2 reordering and L4 mirroring per level run.
+        let (levels, runs) = bidi_info.visual_runs(para, line);
+        for run in runs {
+            let run_text = &text[run.clone()];
+            if levels[run.start].is_rtl() {
+                for ch in run_text.chars().rev() {
+                    display.push(get_mirrored(ch).unwrap_or(ch));
+                }
+            } else {
+                display.push_str(run_text);
+            }
+        }
+    }
     Ok(display)
 }
 

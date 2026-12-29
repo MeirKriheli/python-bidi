@@ -56,6 +56,10 @@ third_party_libraries:
       package_version: 0.3.18
       repository: https://github.com/servo/unicode-bidi
       license: MIT OR Apache-2.0
+    - package_name: unicode-bidi-mirroring
+      package_version: 0.4.0
+      repository: https://github.com/RazrFalcon/unicode-bidi-mirroring
+      license: MIT OR Apache-2.0
     - package_name: unicode-ident
       package_version: 1.0.27
       repository: https://github.com/dtolnay/unicode-ident

@@ -6,6 +6,7 @@ Changelog
 Unreleased
 ----------
 
+* Rust implementation: apply UAX #9 Rule L4 (mirroring) for characters in RTL runs, matching the Python implementation.
 * Added PyPy 8 wheels: PyPy 8.0 (Python 3.11/3.12, ``pp80``) and PyPy 8.1 (Python 3.12, ``pp81``) on Linux x86_64/i686, macOS x86_64/ARM64, and Windows x64.
 * Added Windows ARM64 wheels for CPython 3.11–3.15.
 * CI: Build macOS ARM64 wheels on macOS 15, replacing the unsupported macOS 14 runner.
