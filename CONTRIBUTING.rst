@@ -95,6 +95,37 @@ Ready to contribute? Here's how to set up `python-bidi` for local development.
 
 8. Submit a pull request through the GitHub website.
 
+Releasing
+---------
+
+Releases are published from the GitHub Actions ``CI`` workflow using PyPI
+Trusted Publishing (OIDC). No ``PYPI_API_TOKEN`` repository secret is used.
+
+Before the first trusted release, configure the GitHub publisher in the PyPI
+project settings at
+https://pypi.org/manage/project/python-bidi/settings/publishing/ with:
+
+* Owner: ``MeirKriheli``
+* Repository: ``python-bidi``
+* Workflow: ``CI.yml``
+* Environment: ``pypi``
+
+Create a matching ``pypi`` environment in the GitHub repository settings if
+you want deployment protection or manual approval for releases.
+
+To make a release:
+
+1. Update the version in ``pyproject.toml`` and ``Cargo.toml`` and add an
+   entry to ``CHANGELOG.rst``.
+2. Ensure ``Cargo.lock`` and ``LICENSE-THIRD-PARTY.yml`` are in sync (CI checks
+   this; run ``python .github/scripts/check_third_party_notice.py`` locally).
+3. Commit and create a signed/annotated tag such as ``v0.6.13``.
+4. Push the tag to GitHub. CI builds and tests all distributions, creates a
+   GitHub Release containing ``SHA256SUMS``, per-wheel CycloneDX SBOMs,
+   ``release-manifest.json``, ``Cargo.lock``, ``Cargo.toml``, and the workflow
+   file, then publishes to PyPI with PEP 740 provenance attestations.
+5. Verify the uploaded files and attestations on the PyPI release page.
+
 Pull Request Guidelines
 -----------------------
 

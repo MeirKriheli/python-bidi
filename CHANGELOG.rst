@@ -11,6 +11,7 @@ Unreleased
 * CI: Build Linux x86 wheels on manylinux_2_28 using Ubuntu 24.04 (avoiding Ubuntu 26.04's Docker seccomp issue for i386 containers), and disable fail-fast for Linux builds so one architecture failure does not cancel the rest.
 * Dropped Python 3.10 support; it is end-of-life and the patched development dependencies require Python 3.11+.
 * Updated development dependencies to address security advisories.
+* CI: Publish releases with PyPI Trusted Publishing and PEP 740 attestations, attach checksums/SBOMs/source metadata to GitHub Releases, pin build tooling and actions, and verify the third-party notice against Cargo.lock.
 
 0.6.12
 ------

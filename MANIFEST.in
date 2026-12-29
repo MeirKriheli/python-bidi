@@ -5,7 +5,7 @@ include COPYING
 include COPYING.LESSER
 include README.rst
 include LICENSE-THIRD-PARTY.yml
-include pyproject.toml Cargo.toml
+include pyproject.toml Cargo.toml Cargo.lock
 
 recursive-include src *
 recursive-include tests *
