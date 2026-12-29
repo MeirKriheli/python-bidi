@@ -13,6 +13,7 @@ Unreleased
 * Dropped Python 3.10 support; it is end-of-life and the patched development dependencies require Python 3.11+.
 * Updated development dependencies to address security advisories.
 * CI: Publish releases with PyPI Trusted Publishing and PEP 740 attestations, attach checksums/SBOMs/source metadata to GitHub Releases, pin build tooling and actions, and verify the third-party notice against Cargo.lock.
+* CI: Updated GitHub Actions to Node.js 24-compatible releases and added Dependabot updates for GitHub Actions.
 
 0.6.12
 ------
