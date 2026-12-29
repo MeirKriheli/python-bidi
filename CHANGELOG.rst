@@ -3,6 +3,11 @@ Changelog
 
 .. :changelog:
 
+Unreleased
+----------
+
+* Added Windows ARM64 wheels for CPython 3.11–3.15.
+
 0.6.12
 ------
 
