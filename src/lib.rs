@@ -2,6 +2,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use unicode_bidi::{BidiInfo, Level};
 use unicode_bidi_mirroring::get_mirrored;
+use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
 
 #[pyfunction]
 #[pyo3(signature = (text, base_dir=None, debug=false))]
@@ -31,16 +32,33 @@ pub fn get_display_inner(text: &str, base_dir: Option<char>, debug: bool) -> PyR
             continue;
         }
 
-        // Apply L2 reordering and L4 mirroring per level run.
-        let (levels, runs) = bidi_info.visual_runs(para, line);
-        for run in runs {
-            let run_text = &text[run.clone()];
-            if levels[run.start].is_rtl() {
-                for ch in run_text.chars().rev() {
-                    display.push(get_mirrored(ch).unwrap_or(ch));
+        let levels = bidi_info.reordered_levels(para, line.clone());
+
+        // Group base characters with their following combining marks (L3),
+        // keeping each cluster intact when reordering.
+        let mut clusters: Vec<(usize, usize, Level)> = Vec::new();
+        for (offset, ch) in text[line.clone()].char_indices() {
+            let start = line.start + offset;
+            let end = start + ch.len_utf8();
+            if ch.general_category_group() == GeneralCategoryGroup::Mark {
+                if let Some(cluster) = clusters.last_mut() {
+                    cluster.1 = end;
+                    continue;
                 }
-            } else {
-                display.push_str(run_text);
+            }
+            clusters.push((start, end, levels[start]));
+        }
+
+        // Apply L2 reordering and L4 mirroring per character cluster.
+        let cluster_levels: Vec<Level> = clusters.iter().map(|&(_, _, level)| level).collect();
+        for idx in BidiInfo::reorder_visual(&cluster_levels) {
+            let (start, end, _) = clusters[idx];
+            for (offset, ch) in text[start..end].char_indices() {
+                if levels[start + offset].is_rtl() {
+                    display.push(get_mirrored(ch).unwrap_or(ch));
+                } else {
+                    display.push(ch);
+                }
             }
         }
     }

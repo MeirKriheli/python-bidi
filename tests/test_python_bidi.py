@@ -139,6 +139,21 @@ class TestPythonBidiAlgorithm(unittest.TestCase):
         for storage, display in tests:
             self.assertEqual(get_display(storage), display)
 
+    def test_combining_marks(self):
+        """Test L3 handling of combining marks in RTL runs"""
+
+        tests = (
+            ('אָ', 'אָ'),
+            ('אָב', 'באָ'),
+            ('(אָ)', '(אָ)'),
+            ('אָ)', '(אָ'),
+            ('אִָ', 'אִָ'),
+            ('بَ', 'بَ'),
+            ('a\u0301', 'a\u0301'),
+        )
+        for storage, display in tests:
+            self.assertEqual(get_display(storage), display)
+
 
 if __name__ == '__main__':
     unittest.main()
