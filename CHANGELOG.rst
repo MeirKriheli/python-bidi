@@ -9,6 +9,8 @@ Unreleased
 * Added Windows ARM64 wheels for CPython 3.11–3.15.
 * CI: Build macOS ARM64 wheels on macOS 15, replacing the unsupported macOS 14 runner.
 * CI: Build Linux x86 wheels on manylinux_2_28 using Ubuntu 24.04 (avoiding Ubuntu 26.04's Docker seccomp issue for i386 containers), and disable fail-fast for Linux builds so one architecture failure does not cancel the rest.
+* Dropped Python 3.10 support; it is end-of-life and the patched development dependencies require Python 3.11+.
+* Updated development dependencies to address security advisories.
 
 0.6.12
 ------
