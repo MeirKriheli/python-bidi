@@ -139,6 +139,19 @@ class TestPythonBidiAlgorithm(unittest.TestCase):
         for storage, display in tests:
             self.assertEqual(get_display(storage), display)
 
+    def test_paragraph_direction(self):
+        """Each paragraph determines its own base direction."""
+        self.assertEqual(get_display('abc\nאב!'), 'abc\n!בא')
+        self.assertEqual(get_display('אב\u2029abc!'), 'בא\u2029abc!')
+        self.assertEqual(get_display('abc\nאב!', base_dir='L'), 'abc\nבא!')
+
+    def test_numbers_after_paragraph_break(self):
+        """The last strong type must not carry into the next paragraph."""
+        text = 'اب\r\n12 34\n\n'
+        expected = 'با\r\n12 34\n\n'
+        self.assertEqual(get_display(text, base_dir='L'), expected)
+        self.assertEqual(get_display(text.encode(), base_dir='L'), expected.encode())
+
     def test_combining_marks(self):
         """Test L3 handling of combining marks in RTL runs"""
 
