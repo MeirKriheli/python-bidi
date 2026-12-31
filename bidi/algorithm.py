@@ -642,7 +642,8 @@ def get_display(
     Set `upper_is_rtl` to True to treat upper case chars as strong 'R'
     for debugging (default: False).
 
-    Set `base_dir` to 'L' or 'R' to override the calculated base_level.
+    Each paragraph determines its own base direction. Set `base_dir` to
+    'L' or 'R' to override it for all paragraphs.
 
     Set `debug` to True to display (using sys.stderr) the steps taken with the
     algorithm.
@@ -651,8 +652,6 @@ def get_display(
     string.
 
     """
-    storage = get_empty_storage()
-
     # utf-8 ? we need unicode
     if isinstance(str_or_bytes, bytes):
         text = str_or_bytes.decode(encoding)
@@ -661,6 +660,27 @@ def get_display(
         text = str_or_bytes
         was_decoded = False
 
+    # P1: resolve each paragraph independently, including its separator.
+    # Even with a fixed base direction, weak types depend on preceding text.
+    parts = []
+    start = 0
+    for end, char in enumerate(text, 1):
+        if bidirectional(char) == "B":
+            parts.append(
+                _display_paragraph(text[start:end], upper_is_rtl, base_dir, debug)
+            )
+            start = end
+    if start < len(text) or not parts:
+        parts.append(_display_paragraph(text[start:], upper_is_rtl, base_dir, debug))
+
+    display = "".join(parts)
+    return display.encode(encoding) if was_decoded else display
+
+
+def _display_paragraph(
+    text: str, upper_is_rtl: bool, base_dir: Optional[str], debug: bool
+) -> str:
+    storage = get_empty_storage()
     if base_dir is None:
         base_level = get_base_level(text, upper_is_rtl)
     else:
@@ -677,10 +697,4 @@ def get_display(
     reorder_resolved_levels(storage, debug)
     apply_mirroring(storage, debug)
 
-    chars = storage["chars"]
-    display = "".join([_ch["ch"] for _ch in chars])
-
-    if was_decoded:
-        display = display.encode(encoding)
-
-    return display
+    return "".join(_ch["ch"] for _ch in storage["chars"])
