@@ -21,3 +21,4 @@ Contributors
 * Jakub Wilk <jwilk@jwilk.net>
 * Christian Clauss <cclauss@me.com>
 * Jonathan Duncan <JonathanDuncan@gmail.com>
+* Lachine1 - https://github.com/Lachine1

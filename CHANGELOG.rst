@@ -3,6 +3,11 @@ Changelog
 
 .. :changelog:
 
+Unreleased
+----------
+
+* Rust implementation: omit explicit embedding and override controls (LRE, RLE, LRO, RLO and PDF) from ``get_display()`` output. Preserve boundary neutrals, including ZWJ, ZWNJ and soft hyphen.
+
 0.7.0
 -----
 

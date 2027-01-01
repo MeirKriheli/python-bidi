@@ -62,6 +62,9 @@ pub fn get_display_inner(text: &str, base_dir: Option<char>, debug: bool) -> PyR
             }
         }
     }
+    // LRE, RLE, PDF, LRO and RLO affect ordering but not the display text.
+    // Keep boundary neutrals such as joiners and the soft hyphen (issue #20).
+    display.retain(|ch| !matches!(ch, '\u{202a}'..='\u{202e}'));
     Ok(display)
 }
 

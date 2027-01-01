@@ -85,6 +85,30 @@ class TestRustBidiAlgorithm(unittest.TestCase):
         self.assertEqual(get_base_level(HELLO_HEB_LOGICAL), 1)
         self.assertEqual(get_base_level("Hello"), 0)
 
+    def test_explicit_formatting_controls(self):
+        """Apply embeddings and overrides, then omit their controls from display."""
+        tests = (
+            ("a\u202d\u202c 1 2-3", "a 1 2-3"),
+            ("\u202aHello\u202c", "Hello"),
+            (f"\u202b{HELLO_HEB_LOGICAL}\u202c", HELLO_HEB_DISPLAY),
+            ("\u202eabc\u202c", "cba"),
+        )
+        for storage, display in tests:
+            with self.subTest(storage=storage):
+                self.assertEqual(get_display(storage), display)
+
+    def test_preserve_boundary_neutrals(self):
+        """Keep joiners and the soft hyphen (issue #20) in the display string."""
+        tests = (
+            ("01\xad2345", "01\xad2345"),
+            ("a\u200cb", "a\u200cb"),
+            ("\U0001f469\u200d\U0001f4bb", "\U0001f469\u200d\U0001f4bb"),
+            ("\u05d0\u200d\u05d1", "\u05d1\u200d\u05d0"),
+        )
+        for storage, display in tests:
+            with self.subTest(storage=storage):
+                self.assertEqual(get_display(storage), display)
+
     def test_mirroring(self):
         """Test L4 mirroring of characters in RTL runs"""
 
