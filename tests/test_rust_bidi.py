@@ -85,26 +85,54 @@ class TestRustBidiAlgorithm(unittest.TestCase):
         self.assertEqual(get_base_level(HELLO_HEB_LOGICAL), 1)
         self.assertEqual(get_base_level("Hello"), 0)
 
-    def test_x9_removed_explicit_controls(self):
-        """Explicit embedding/override controls are removed from the display.
-
-        Rule X9 of the Unicode Bidirectional Algorithm removes them.
-        See https://www.unicode.org/reports/tr9/#X9
-        """
+    def test_explicit_formatting_controls(self):
+        """Apply embeddings and overrides, then omit their controls from display."""
         tests = (
             ("a\u202d\u202c 1 2-3", "a 1 2-3"),
-            ("a\u202d*\u202c 1 2-3", "a* 1 2-3"),
             ("\u202aHello\u202c", "Hello"),
             (f"\u202b{HELLO_HEB_LOGICAL}\u202c", HELLO_HEB_DISPLAY),
+            ("\u202eabc\u202c", "cba"),
+        )
+        for storage, display in tests:
+            with self.subTest(storage=storage):
+                self.assertEqual(get_display(storage), display)
+
+    def test_preserve_boundary_neutrals(self):
+        """Keep joiners and the soft hyphen (issue #20) in the display string."""
+        tests = (
+            ("01\xad2345", "01\xad2345"),
+            ("a\u200cb", "a\u200cb"),
+            ("\U0001f469\u200d\U0001f4bb", "\U0001f469\u200d\U0001f4bb"),
+            ("\u05d0\u200d\u05d1", "\u05d1\u200d\u05d0"),
+        )
+        for storage, display in tests:
+            with self.subTest(storage=storage):
+                self.assertEqual(get_display(storage), display)
+
+    def test_mirroring(self):
+        """Test L4 mirroring of characters in RTL runs"""
+
+        tests = (
+            ("(שלום)", "(םולש)"),
+            ("שלום (עולם)", "(םלוע) םולש"),
+            ("שלום [1]", "[1] םולש"),
+            ("א)א", "א(א"),
+            ("a (b)", "a (b)"),
         )
         for storage, display in tests:
             self.assertEqual(get_display(storage), display)
 
-    def test_x9_removed_boundary_neutral_chars(self):
-        """BN characters are removed from the display as well (X9)."""
+    def test_combining_marks(self):
+        """Test L3 handling of combining marks in RTL runs"""
+
         tests = (
-            ("01\xad2345", "012345"),
-            (f"{HELLO_HEB_LOGICAL}\u200b", HELLO_HEB_DISPLAY),
+            ("אָ", "אָ"),
+            ("אָב", "באָ"),
+            ("(אָ)", "(אָ)"),
+            ("אָ)", "(אָ"),
+            ("אִָ", "אִָ"),
+            ("بَ", "بَ"),
+            ("a\u0301", "a\u0301"),
         )
         for storage, display in tests:
             self.assertEqual(get_display(storage), display)

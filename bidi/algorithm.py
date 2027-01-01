@@ -20,7 +20,7 @@ import inspect
 import sys
 from collections import deque
 from typing import Optional, Union
-from unicodedata import bidirectional, mirrored
+from unicodedata import bidirectional, category, mirrored
 
 from .mirror import MIRRORED
 
@@ -494,6 +494,17 @@ def resolve_implicit_levels(storage, debug):
         debug_storage(storage, runs=True)
 
 
+def _reverse_clusters(chars):
+    """Reverse character clusters, keeping combining marks (L3) with their base."""
+    clusters = []
+    for _ch in chars:
+        if clusters and category(_ch["ch"]).startswith("M"):
+            clusters[-1].append(_ch)
+        else:
+            clusters.append([_ch])
+    return [ch for cluster in reversed(clusters) for ch in cluster]
+
+
 def reverse_contiguous_sequence(
     chars, line_start, line_end, highest_level, lowest_odd_level
 ):
@@ -516,12 +527,14 @@ def reverse_contiguous_sequence(
                     _end = run_idx
             else:
                 if _end is not None:
-                    chars[_start : +_end + 1] = reversed(chars[_start : +_end + 1])
+                    chars[_start : +_end + 1] = _reverse_clusters(
+                        chars[_start : +_end + 1]
+                    )
                     _start = _end = None
 
         # anything remaining ?
         if _start is not None and _end is not None:
-            chars[_start : +_end + 1] = reversed(chars[_start : +_end + 1])
+            chars[_start : +_end + 1] = _reverse_clusters(chars[_start : +_end + 1])
 
 
 def reorder_resolved_levels(storage, debug):

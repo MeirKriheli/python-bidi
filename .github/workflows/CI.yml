@@ -17,35 +17,48 @@ on:
 permissions:
   contents: read
 
+env:
+  MATURIN_VERSION: v1.17.3
+  RUST_TOOLCHAIN: '1.100.1'
+
 jobs:
   linux:
     runs-on: ${{ matrix.platform.runner }}
     strategy:
+      fail-fast: false
       matrix:
         platform:
           - runner: ubuntu-latest
             target: x86_64
-          - runner: ubuntu-latest
+            manylinux: 2_17
+          # Ubuntu 26.04's Docker seccomp profile breaks networking in i386
+          # glibc containers; see actions/runner-images#14790.
+          - runner: ubuntu-24.04
             target: x86
+            manylinux: 2_28
           - runner: ubuntu-latest
             target: aarch64
+            manylinux: 2_17
           - runner: ubuntu-latest
             target: armv7
+            manylinux: 2_17
           - runner: ubuntu-latest
             target: s390x
+            manylinux: 2_17
           - runner: ubuntu-latest
             target: ppc64le
+            manylinux: 2_17
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.x'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_314
         continue-on-error: true
         with:
           python-version: 3.14t
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_315
         continue-on-error: true
         with:
@@ -53,7 +66,7 @@ jobs:
       - name: Configure maturin interpreters
         shell: bash
         run: |
-          INTERP='3.10 3.11 3.12 3.13 3.14 3.15'
+          INTERP='3.11 3.12 3.13 3.14 3.15'
           if [[ '${{ steps.setup_freethreaded_314.outcome }}' == 'success' ]]; then
             INTERP="$INTERP 3.14t"
           else
@@ -66,14 +79,16 @@ jobs:
           fi
           echo "MATURIN_INTERPRETERS=$INTERP pypy3.11" >> "$GITHUB_ENV"
       - name: Build wheels
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
           target: ${{ matrix.platform.target }}
-          args: --release --out dist -i ${{ env.MATURIN_INTERPRETERS }}
+          args: --release --locked --compatibility pypi --out dist -i ${{ env.MATURIN_INTERPRETERS }}
           sccache: 'true'
-          manylinux: auto
+          manylinux: ${{ matrix.platform.manylinux }}
       - name: Upload wheels
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-linux-${{ matrix.platform.target }}
           path: dist
@@ -92,16 +107,16 @@ jobs:
           - runner: ubuntu-latest
             target: armv7
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.x'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_314
         continue-on-error: true
         with:
           python-version: 3.14t
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_315
         continue-on-error: true
         with:
@@ -109,7 +124,7 @@ jobs:
       - name: Configure maturin interpreters
         shell: bash
         run: |
-          INTERP='3.10 3.11 3.12 3.13 3.14 3.15'
+          INTERP='3.11 3.12 3.13 3.14 3.15'
           if [[ '${{ steps.setup_freethreaded_314.outcome }}' == 'success' ]]; then
             INTERP="$INTERP 3.14t"
           else
@@ -122,14 +137,16 @@ jobs:
           fi
           echo "MATURIN_INTERPRETERS=$INTERP pypy3.11" >> "$GITHUB_ENV"
       - name: Build wheels
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
           target: ${{ matrix.platform.target }}
-          args: --release --out dist -i ${{ env.MATURIN_INTERPRETERS }}
+          args: --release --locked --compatibility pypi --out dist -i ${{ env.MATURIN_INTERPRETERS }}
           sccache: 'true'
           manylinux: musllinux_1_2
       - name: Upload wheels
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-musllinux-${{ matrix.platform.target }}
           path: dist
@@ -141,45 +158,48 @@ jobs:
         platform:
           - runner: windows-latest
             target: x64
+            python_arch: x64
+            interpreters: ['3.11', '3.12', '3.13', '3.14', '3.15']
           - runner: windows-latest
             target: x86
+            python_arch: x86
+            interpreters: ['3.11', '3.12', '3.13', '3.14', '3.15']
+          # CPython has no Windows ARM64 builds before 3.11
+          - runner: windows-11-arm
+            target: aarch64
+            python_arch: arm64
+            interpreters: ['3.11', '3.12', '3.13', '3.14', '3.15']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Windows: install standard CPython first, then install free-threaded
       # interpreters and run maturin for each available version.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: |
-            3.10
-            3.11
-            3.12
-            3.13
-            3.14
-            3.15
-          architecture: ${{ matrix.platform.target }}
-      - name: Configure maturin interpreters (standard CPython)
-        shell: bash
-        run: echo "MATURIN_INTERPRETERS_STD=3.10 3.11 3.12 3.13 3.14 3.15" >> "$GITHUB_ENV"
+          python-version: ${{ join(matrix.platform.interpreters, fromJSON('"\n"')) }}
+          architecture: ${{ matrix.platform.python_arch }}
       - name: Build wheels (standard CPython)
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
           target: ${{ matrix.platform.target }}
-          args: --release --out dist -i ${{ env.MATURIN_INTERPRETERS_STD }}
+          args: --release --locked --compatibility pypi --out dist -i ${{ join(matrix.platform.interpreters, ' ') }}
           sccache: 'true'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_314
         continue-on-error: true
         with:
           python-version: 3.14t
-          architecture: ${{ matrix.platform.target }}
-      - uses: actions/setup-python@v5
+          architecture: ${{ matrix.platform.python_arch }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_315
         continue-on-error: true
         with:
           python-version: 3.15t
-          architecture: ${{ matrix.platform.target }}
+          architecture: ${{ matrix.platform.python_arch }}
       - name: Warn if free-threaded Python unavailable
         if: steps.setup_freethreaded_314.outcome != 'success' || steps.setup_freethreaded_315.outcome != 'success'
+        shell: bash
         run: |
           if [[ '${{ steps.setup_freethreaded_314.outcome }}' != 'success' ]]; then
             echo '::warning::Free-threaded Python (3.14t) unavailable from setup-python; skipping cp314t wheels this run.'
@@ -189,20 +209,24 @@ jobs:
           fi
       - name: Build wheels (free-threaded Python 3.14)
         if: steps.setup_freethreaded_314.outcome == 'success'
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
           target: ${{ matrix.platform.target }}
-          args: --release --out dist -i 3.14t
+          args: --release --locked --compatibility pypi --out dist -i 3.14t
           sccache: 'true'
       - name: Build wheels (free-threaded Python 3.15)
         if: steps.setup_freethreaded_315.outcome == 'success'
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
           target: ${{ matrix.platform.target }}
-          args: --release --out dist -i 3.15t
+          args: --release --locked --compatibility pypi --out dist -i 3.15t
           sccache: 'true'
       - name: Upload wheels
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-windows-${{ matrix.platform.target }}
           path: dist
@@ -214,25 +238,24 @@ jobs:
         platform:
           - runner: macos-15-intel
             target: x86_64
-          - runner: macos-14
+          - runner: macos-15
             target: aarch64
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: |
-            3.10
             3.11
             3.12
             3.13
             3.14
             3.15
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_314
         continue-on-error: true
         with:
           python-version: 3.14t
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: setup_freethreaded_315
         continue-on-error: true
         with:
@@ -240,7 +263,7 @@ jobs:
       - name: Configure maturin interpreters
         shell: bash
         run: |
-          INTERP='3.10 3.11 3.12 3.13 3.14 3.15'
+          INTERP='3.11 3.12 3.13 3.14 3.15'
           if [[ '${{ steps.setup_freethreaded_314.outcome }}' == 'success' ]]; then
             INTERP="$INTERP 3.14t"
           else
@@ -253,29 +276,181 @@ jobs:
           fi
           echo "MATURIN_INTERPRETERS=$INTERP pypy3.11" >> "$GITHUB_ENV"
       - name: Build wheels
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
           target: ${{ matrix.platform.target }}
-          args: --release --out dist -i ${{ env.MATURIN_INTERPRETERS }}
+          args: --release --locked --compatibility pypi --out dist -i ${{ env.MATURIN_INTERPRETERS }}
           sccache: 'true'
       - name: Upload wheels
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-macos-${{ matrix.platform.target }}
           path: dist
 
+  pypy-linux:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64
+            manylinux: 2_28
+          # Use the same i686 workaround as the CPython Linux job.
+          - runner: ubuntu-24.04
+            target: x86
+            manylinux: 2_28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      - name: Build PyPy wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: ${{ matrix.platform.target }}
+          args: >-
+            --release --locked --compatibility pypi --out dist
+            -i /opt/python/pp311-pypy311_pp80/bin/python
+            /opt/python/pp312-pypy312_pp80/bin/python
+            /opt/python/pp312-pypy312_pp81/bin/python
+          sccache: 'true'
+          manylinux: ${{ matrix.platform.manylinux }}
+      - name: Upload wheels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-pypy-linux-${{ matrix.platform.target }}
+          path: dist
+
+  pypy-macos:
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: macos-15-intel
+            target: x86_64
+          - runner: macos-15
+            target: aarch64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      - name: Install PyPy interpreters
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="${{ runner.temp }}/pypy"
+          echo "PYPY_311_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.11 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP81=$(python .github/scripts/install_pypy.py --pypy-version 8.1.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+      - name: Build PyPy wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: ${{ matrix.platform.target }}
+          args: >-
+            --release --locked --compatibility pypi --out dist
+            -i ${{ env.PYPY_311_PP80 }} ${{ env.PYPY_312_PP80 }} ${{ env.PYPY_312_PP81 }}
+          sccache: 'true'
+      - name: Upload wheels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-pypy-macos-${{ matrix.platform.target }}
+          path: dist
+
+  pypy-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      - name: Install PyPy interpreters
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="${{ runner.temp }}/pypy"
+          echo "PYPY_311_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.11 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP81=$(python .github/scripts/install_pypy.py --pypy-version 8.1.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+      - name: Build PyPy wheels
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
+          rust-toolchain: ${{ env.RUST_TOOLCHAIN }}
+          target: x64
+          args: >-
+            --release --locked --compatibility pypi --out dist
+            -i ${{ env.PYPY_311_PP80 }} ${{ env.PYPY_312_PP80 }} ${{ env.PYPY_312_PP81 }}
+          sccache: 'true'
+      - name: Upload wheels
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-pypy-windows-x64
+          path: dist
+
+  pypy-tests:
+    runs-on: ubuntu-latest
+    needs: [pypy-linux]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheels-pypy-linux-x86_64
+          path: dist
+      - name: Install PyPy interpreters
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="${{ runner.temp }}/pypy"
+          echo "PYPY_311_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.11 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP80=$(python .github/scripts/install_pypy.py --pypy-version 8.0.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+          echo "PYPY_312_PP81=$(python .github/scripts/install_pypy.py --pypy-version 8.1.1 --python-version 3.12 --dest "$dest")" >> "$GITHUB_ENV"
+      - name: Test wheels on PyPy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_variant() {
+            local python="$1"
+            local tag="$2"
+            local workdir
+            workdir="$(mktemp -d)"
+            # Official PyPy archives ship ensurepip but not a preinstalled pip.
+            "$python" -m ensurepip --default-pip
+            "$python" -m pip install --disable-pip-version-check pytest
+            "$python" -m pip install --disable-pip-version-check --no-deps --only-binary=:all: "dist/python_bidi-"*"-${tag}-manylinux_2_28_x86_64"*.whl
+            cp -r tests "$workdir/tests"
+            (
+              cd "$workdir"
+              "$python" -m pytest tests/
+            )
+          }
+          test_variant "$PYPY_311_PP80" pp311-pypy311_pp80
+          test_variant "$PYPY_312_PP80" pp312-pypy312_pp80
+          test_variant "$PYPY_312_PP81" pp312-pypy312_pp81
+
   free-threaded:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Try Python 3.15t. Use outcome (not conclusion) so continue-on-error
       # still lets us reliably detect an unavailable interpreter.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py315t
         continue-on-error: true
         with:
           python-version: '3.15t'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         id: py314t
         continue-on-error: true
         with:
@@ -294,9 +469,11 @@ jobs:
           fi
           echo "ready=${ready}" >> "$GITHUB_OUTPUT"
           echo "python_path=${python_path}" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
         if: steps.ft_py.outputs.ready == 'true'
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.ft_py.outputs.ready == 'true'
       - name: Install dependencies (uv) and run tests
         if: steps.ft_py.outputs.ready == 'true'
@@ -314,29 +491,101 @@ jobs:
   sdist:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Build sdist
-        uses: PyO3/maturin-action@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
+          python-version: '3.x'
+      - name: Verify third-party notice matches Cargo.lock
+        run: python .github/scripts/check_third_party_notice.py
+      - name: Build sdist
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: ${{ env.MATURIN_VERSION }}
           command: sdist
           args: --out dist
       - name: Upload sdist
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-sdist
           path: dist
 
-  release:
-    name: Release
+  release-assets:
+    name: Prepare release assets
     runs-on: ubuntu-latest
     if: "startsWith(github.ref, 'refs/tags/')"
-    needs: [linux, musllinux, windows, macos, free-threaded, sdist]
+    needs:
+      - linux
+      - musllinux
+      - windows
+      - macos
+      - pypy-linux
+      - pypy-macos
+      - pypy-windows
+      - pypy-tests
+      - free-threaded
+      - sdist
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v4
-      - name: Publish to PyPI
-        uses: PyO3/maturin-action@v1
-        env:
-          MATURIN_PYPI_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          command: upload
-          args: --non-interactive --skip-existing wheels-*/*
+          python-version: '3.x'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - name: Verify third-party notice matches Cargo.lock
+        run: python .github/scripts/check_third_party_notice.py
+      - name: Copy exact source metadata to release assets
+        run: |
+          cp Cargo.lock Cargo.toml dist/
+          cp .github/workflows/CI.yml dist/CI.yml
+      - name: Prepare checksums, SBOMs, and release manifest
+        run: python .github/scripts/prepare_release.py dist
+      - name: Upload release assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --verify-tag --generate-notes --title "$tag"
+          fi
+          gh release upload "$tag" \
+            dist/SHA256SUMS \
+            dist/release-manifest.json \
+            dist/sboms/*.cdx.json \
+            dist/Cargo.lock \
+            dist/Cargo.toml \
+            dist/CI.yml \
+            --clobber
+
+  # Requires a PyPI Trusted Publisher configured for owner MeirKriheli,
+  # repository python-bidi, workflow CI.yml, and environment pypi.
+  publish-pypi:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    if: "startsWith(github.ref, 'refs/tags/')"
+    needs: [release-assets]
+    environment:
+      name: pypi
+      url: https://pypi.org/p/python-bidi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          skip-existing: true
+          print-hash: true
+          attestations: true
